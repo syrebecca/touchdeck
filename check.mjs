@@ -2,6 +2,7 @@
 import assert from 'node:assert';
 import {readFileSync} from 'node:fs';
 const html=readFileSync(new URL('index.html',import.meta.url),'utf8');
+for(const [,code] of html.matchAll(/<script>([\s\S]*?)<\/script>/g))new Function(code);      // 문법 오류가 있으면 여기서 멈춤
 const pick=(a,z)=>{const i=html.indexOf(a),j=html.indexOf(z,i);assert(i>0&&j>i,a+' 를 찾을 수 없음');return html.slice(i,j)};
 const {Player,analyse,keyOf,keyName,tags}=new Function(pick('class Player{','const WORKLET')+'const RATE=200,rest=()=>new Promise(r=>setTimeout(r));'+pick('async function analyse','/* ---- the two waveform rows')+'return{Player,analyse,keyOf,keyName,tags}')();
 const sr=48000,tone=(sec,hz)=>Int16Array.from({length:sec*sr},(_,i)=>16000*Math.sin(2*Math.PI*hz*i/sr));

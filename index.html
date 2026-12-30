@@ -73,8 +73,10 @@ body[data-view=mx] main{background:var(--mixr)}
 .wv canvas{display:block;width:100%;height:100%;touch-action:none}
 .wv :focus-visible{outline:2px solid var(--led);outline-offset:-2px}
 @media(max-width:760px){.wv .gone{display:none}}
-@media(max-height:480px){body{grid:"top waves" auto "desk desk" auto "main main" 1fr/minmax(400px,52%) minmax(0,1fr)}#cues{display:block!important}header{padding:3px 6px}header button{font-size:12px}nav button{padding:0 2px!important}#skin span{display:none}
-  .wv button{flex-wrap:nowrap;align-items:center;font-size:11px}.wv strong{flex:1 1 0;white-space:nowrap!important}.wv span{font-size:11px;flex:none}.wv .gone{display:none}}
+body.low{grid:"top waves" auto "desk desk" auto "main main" 1fr/minmax(400px,52%) minmax(0,1fr)}.low[data-view^=d] #cues{display:block!important}.low header{padding:3px 6px}.low header button{font-size:12px}.low nav button{padding:0 2px!important}.low #skin span{display:none}
+.low .wv button{flex-wrap:nowrap;align-items:center;font-size:11px}.low .wv strong{flex:1 1 0;white-space:nowrap!important}.low .wv span{font-size:11px;flex:none}.low .wv .gone{display:none}
+/* the whole unit on an upright screen: the page lies on its side, its top along the right edge */
+body.turned{position:absolute;left:100%;top:0;transform:rotate(90deg);transform-origin:0 0;padding:env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left) env(safe-area-inset-top)}
 
 /* the row of deck buttons under the waveforms, and the song list: the screen's own parts, never on the unit */
 #desk{grid-area:desk;display:flex;gap:2px;background:#000;border-top:2px solid #000}
@@ -101,7 +103,7 @@ body[data-view=mx] main{background:var(--mixr)}
 #list b small{display:block;overflow:hidden;text-overflow:ellipsis;font-size:12px;font-weight:500;color:#b9b9bc}
 #list button{flex:none;padding:0 10px}
 #lib :focus-visible,.dk :focus-visible{outline:2px solid var(--led);outline-offset:-2px}
-@media(max-height:480px){#lib{gap:4px;padding-top:4px}#lib button,#lib select,#lib input{height:40px}#note{display:none}}
+.low #lib{gap:4px;padding-top:4px}.low #lib button,.low #lib select,.low #lib input{height:40px}.low #note{display:none}
 
 /* ---- the unit itself: every number below is a pixel on a 1100 x 608 top view ---- */
 #unit,.p,.g{position:absolute;left:0;top:0;transform-origin:0 0}
@@ -671,12 +673,12 @@ function slider(el,k){
   el.onpointerdown=e=>{
     el.setPointerCapture(e.pointerId);
     if(home&&e.timeStamp-last<300){set(k,.5);from=null;return}
-    last=e.timeStamp;v0=S[k];from=flat?e.clientX:e.clientY;
+    last=e.timeStamp;v0=S[k];from=place(e)[flat?'x':'y'];
   };
   el.onpointermove=e=>{
     if(from==null)return;
-    const r=el.getBoundingClientRect(),cap=el.querySelector('b').getBoundingClientRect(),len=turn?170:flat?r.width-cap.width:r.height-cap.height;
-    let v=v0+(flat?e.clientX-from:from-e.clientY)/len;
+    const r=boxOf(el),cap=boxOf(el.querySelector('b')),at=place(e),len=turn?170:flat?r.width-cap.width:r.height-cap.height;
+    let v=v0+(flat?at.x-from:from-at.y)/len;
     if(id!='brw'){v=clamp(v);if(home&&Math.abs(v-.5)<.015)v=.5}
     set(k,v);
   };
@@ -1121,9 +1123,9 @@ for(const d in deck){
   btn.onclick=D.pick;inp.onchange=async()=>{const [song]=await take(inp.files);if(song)load(d,song)};
   const key=E['mx.ld'+d[1]];key.onkeydown=key.onkeyup=null;key.onclick=e=>{if(!songs.length)D.pick();else if(!e.detail)loadKey(d)};      /* a file dialog opens only from a click */
   /* The thin whole-song strip moves the song, only while it is paused so that a stray touch cannot jump a playing one. */
-  const go=e=>{const b=cv.getBoundingClientRect();seek(d,clamp((e.clientX-b.x)/b.width)*D.wave.sec)};
+  const go=e=>{const b=boxOf(cv);seek(d,clamp((place(e).x-b.x)/b.width)*D.wave.sec)};
   let drag=false;
-  cv.onpointerdown=e=>{const b=cv.getBoundingClientRect();if(!D.wave||D.play||e.clientY<b.bottom-26)return;cv.setPointerCapture(e.pointerId);drag=true;go(e)};
+  cv.onpointerdown=e=>{const b=boxOf(cv);if(!D.wave||D.play||place(e).y<b.y+b.height-26)return;cv.setPointerCapture(e.pointerId);drag=true;go(e)};
   cv.onpointermove=e=>{if(drag&&!D.play)go(e)};cv.onpointerup=cv.onpointercancel=()=>drag=false;
   cv.onkeydown=e=>{const s={ArrowRight:5,ArrowLeft:-5}[e.key];if(s&&D.wave&&!D.play){e.preventDefault();seek(d,Math.max(0,Math.min(D.wave.sec-.1,D.pos+s)))}};
   label(d);
@@ -1334,16 +1336,23 @@ function frame(now){
 
 /* ---- fit the unit, or one panel of it, to the screen ---- */
 let view='full',picked=false,cues=false;
+/* where a finger or a part is, in the page's own directions, also while the page lies on its side */
+let sideways=false;
+const place=e=>sideways?{x:e.clientY,y:root.clientWidth-e.clientX}:{x:e.clientX,y:e.clientY};
+const boxOf=el=>{const r=el.getBoundingClientRect();return sideways?{x:r.y,y:root.clientWidth-r.right,width:r.height,height:r.width}:r};
 function lay(){
-  const B=$('#waves'),low=innerHeight<=480,wide=innerWidth>760;B.style.height='50px';      /* a known height while measuring */
+  const B=$('#waves'),upright=innerHeight>innerWidth,body=document.body;B.style.height='50px';      /* a known height while measuring */
+  if(!picked)view=!upright&&innerWidth>760&&innerHeight>480?'full':'d1';
+  sideways=view=='full'&&upright;      /* the whole unit is wide: on an upright screen it is shown turned */
+  const [across,down]=sideways?[innerHeight,innerWidth]:[innerWidth,innerHeight],wide=across>760,low=down<=480;
+  body.classList.toggle('turned',sideways);body.classList.toggle('low',low);body.style.width=sideways?root.clientHeight+'px':'';body.style.height=sideways?root.clientWidth+'px':'';
   /* the deck buttons: both decks side by side, on a phone the deck in view, on a low screen only when asked for */
-  if(!picked)view=wide&&!low?'full':'d1';
   const strip=()=>{const one=!wide||low,no=one&&!/^d/.test(view)||low&&!cues;$('#desk').hidden=no;[...$('#desk').children].forEach((e,i)=>e.hidden=one&&view!='d'+(i+1))};strip();
   const M=$('#main'),W=M.clientWidth,all=M.clientHeight+(low?0:50),put=(e,x,y,s)=>e.style.transform=`translate(${x}px,${y}px) scale(${s})`;
-  if(!picked)view=Math.min(W/1100,(all-(low?0:88))/608)>=.75?'full':'d1';
+  if(!picked&&Math.min(W/1100,(all-(low?0:88))/608)<.75)view='d1';
   if(!picked&&view=='d1'&&wide&&!low)strip();
   /* the waveforms take the height the unit cannot use */
-  const need=view=='lib'?all:view=='full'?W*608/1100:W/all<1.15?W*608/PANEL[view].w:all,tall=low?50:Math.round(Math.max(view=='full'&&innerHeight>=700?120:88,Math.min(190,all-need)));
+  const need=view=='lib'?all:view=='full'?W*608/1100:W/all<1.15?W*608/PANEL[view].w:all,tall=low?50:Math.round(Math.max(view=='full'&&down>=700?120:88,Math.min(190,all-need)));
   B.style.height=tall+'px';const H=low?all:all-tall;
   document.body.dataset.view=view;
   const full=view=='full',s=Math.min((W-12)/1100,(H-12)/608),ox=(W-1100*s)/2,oy=(H-608*s)/2;
