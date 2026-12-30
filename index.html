@@ -988,7 +988,7 @@ async function analyse(l,r,sr){
   /* a hit is what rises above the last 25 ms; a deep bass that only wobbles does not count */
   const hit=new Float32Array(n);
   for(const q of [low,mid,high])for(let i=5;i<n;i++)hit[i]+=Math.max(0,q[i]-Math.max(q[i-1],q[i-2],q[i-3],q[i-4],q[i-5]));
-  return{low,mid,high,n,sec:l.length/sr,key:keyOf(l,r,sr),...beatsOf(hit,tempoOf(hit))};
+  return{low,mid,high,n,sec:l.length/sr,key:keyOf(l,r,sr),...await barOf(l,r,sr,beatsOf(hit,tempoOf(hit)))};
 }
 /* The key: how strong each of the twelve notes is over the whole song, held against the usual pattern of a major and a minor key.
    shortcut: an estimate that takes neighbours for each other at times; fine for sorting, not for proof. */
@@ -1051,6 +1051,47 @@ function beatsOf(hit,bpm){
     }
   }
   return out;
+}
+/* Which of the four beats is the first of the bar: chords, bass and whole sections mostly change on it, the bass drum leans on it
+   and the snare avoids it. Every beat is a row of 60 notes from low E up and the strength of its low, middle and high attack.
+   shortcut: a guess, for four beats to the bar only; the display's 첫 박 button puts it right by hand. */
+async function barOf(l,r,sr,g){
+  const per=60/g.bpm,by=Math.round(sr/5500),rate=sr/by,N=Math.floor(per*rate*.96),n=Math.floor((l.length/sr-g.beat)/per)-1;
+  if(!g.bpm||n<16)return g;
+  const x=new Float32Array(N),ka=1-Math.exp(-2*Math.PI*150/sr),kb=1-Math.exp(-2*Math.PI*2500/sr),rows=[],mean=a=>a.reduce((p,q)=>p+q,0)/(a.length||1);
+  for(let k=0;k<n;k++){
+    const at=Math.round((g.beat+k*per)*sr),row=[],hit=[0,0,0];
+    for(let j=0,i=at;j<N;j++){let s=0;for(let q=0;q<by;q++,i++)s+=l[i]+r[i];x[j]=s*(.5-.5*Math.cos(2*Math.PI*j/N))}
+    for(let m=28;m<88;m++){
+      const w=2*Math.cos(2*Math.PI*440*2**((m-69)/12)/rate);let a=0,b=0;
+      for(let j=0;j<N;j++){const t=x[j]+w*a-b;b=a;a=t}
+      row.push(Math.sqrt(Math.max(0,a*a+b*b-w*a*b)));
+    }
+    for(let i=Math.max(0,at-Math.round(.02*sr)),a=0,b=0;i<at+.09*sr;i++){      /* 20 ms early, so that the filters have settled */
+      const s=l[i]+r[i];a+=(s-a)*ka;b+=(s-b)*kb;
+      if(i>=at-.005*sr){hit[0]+=a*a;hit[1]+=(b-a)**2;hit[2]+=(s-b)**2}
+    }
+    rows.push([...row,...hit.map(Math.sqrt)]);if(k%16==15)await rest();
+  }
+  let top=0;const most=[0,0,0];
+  for(const q of rows)q.forEach((v,m)=>{if(m<60)top=Math.max(top,v);else most[m-60]=Math.max(most[m-60],v)});
+  const starts=rows.findIndex(q=>q[60]+q[61]+q[62]>.05*(most[0]+most[1]+most[2]));
+  for(const q of rows)q.forEach((v,m)=>q[m]=m<60?Math.log1p(100*v/(top||1)):3*Math.log1p(10*v/(most[m-60]||1)));
+  const change=w=>rows.map((_,k)=>{      /* how different the w beats after each beat are from the w before it */
+    if(k<w||k+w>n)return null;
+    let s=0;for(let m=0;m<63;m++){let a=0;for(let j=0;j<w;j++)a+=rows[k+j][m]-rows[k-1-j][m];s+=(a/w)**2}
+    return Math.sqrt(s);
+  });
+  const real=d=>d.filter(v=>v!=null),four=[0,1,2,3],of=(d,p)=>mean(d.filter((v,k)=>v!=null&&k%4==p));
+  const vote=w=>{      /* only where the change peaks, and big ones count far more */
+    const d=change(w),m=mean(real(d)),v=[0,0,0,0];
+    d.forEach((q,k)=>{if(q>m&&d.slice(Math.max(0,k-3),k+4).every(o=>!(o>q)))v[k%4]+=(q-m)**2});
+    const all=v[0]+v[1]+v[2]+v[3];return v.map(q=>all?q/all:0);
+  };
+  const v4=vote(4),v16=vote(16),near=change(4),m=mean(real(near)),wide=Math.sqrt(mean(real(near).map(v=>(v-m)**2)))||1,hit=j=>four.map(p=>of(rows.map(q=>q[60+j]),p)),[low,mid,high]=[0,1,2].map(hit);
+  const back=(h,p)=>h[(p+1)%4]+h[(p+3)%4]-h[p]-h[(p+2)%4];
+  const score=four.map(p=>v4[p]+v16[p]+.5*(of(near,p)-m)/wide+low[p]+.3*(back(mid,p)+back(high,p))/4+(p==starts%4?.3:0));      /* most songs start on the one, so that breaks a near tie */
+  return{...g,beat:g.beat+score.indexOf(Math.max(...score))*per};
 }
 /* Tempo: how well the hits line up with themselves a whole number of beats later. */
 function tempoOf(all){

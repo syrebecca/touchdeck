@@ -80,6 +80,12 @@ for(const bpm of [92,128,174.5]){      // 킥과 하이햇을 만든 박자
     if('.xx.xx.x.xx.xx.x'[n%16]=='x')put(t0,st*1.6*sr,t=>5000*Math.sin(2*Math.PI*46*t)*Math.min(1,t*40,(st*1.6-t)*40))}
   const w=await analyse(l,l,sr);near(w.bpm,90,.02,'힙합 BPM');near((w.beat-.137+99*60/90+1/3)%(60/90)-1/3,0,.01,'힙합 박 위치')}
 {const l=Int16Array.from({length:30*sr},()=>9000*(Math.random()*2-1));assert.equal((await analyse(l,l,sr)).bpm,0,'박자 없는 소리는 BPM 없음')}
+for(const lead of [0,1,2,3]){      // 여린박 lead개 뒤에 1박: 마디마다 화음이 바뀌고 2·4박에 스네어
+  const l=new Int16Array(40*sr),per=60/124,put=(t,sec,f)=>{const a=Math.round(t*sr);for(let i=0;i<sec*sr&&a+i<l.length;i++)l[a+i]+=f(i/sr)},chords=[[0,4,7],[9,12,16],[5,9,12],[7,11,14]];
+  for(let b=-lead;(b+lead)*per<39;b++){const t=(b+lead)*per+.03,k=(b+4)%4,c=chords[(b>>2)+4&3];
+    put(t,.2,x=>9000*Math.exp(-x*16)*Math.sin(2*Math.PI*55*x));if(k%2)put(t,.12,x=>5000*Math.exp(-x*25)*(Math.random()*2-1));
+    if(b>=0&&!k)for(const n of c)put(t,4*per,x=>1500*Math.sin(2*Math.PI*220*2**(n/12)*x)*Math.min(1,x*60,(4*per-x)*60))}
+  const w=await analyse(l,l,sr),off=(w.beat-.03)/per-lead;near(off-4*Math.round(off/4),0,.05,'첫 박: 앞에 여린박 '+lead+'개')}
 for(let i=2;i<process.argv.length;i+=2){const b=readFileSync(process.argv[i]),at=b.indexOf('data')+8,q=new Int16Array(b.buffer.slice(b.byteOffset+at,b.byteOffset+at+((b.length-at)&~3)));
   const l=q.filter((_,i)=>!(i&1)),r=q.filter((_,i)=>i&1),t=performance.now(),w=await analyse(l,r,sr);console.log(process.argv[i].split('/').pop(),w.sec.toFixed(1)+'초','BPM',w.bpm.toFixed(2),'분석',Math.round(performance.now()-t)+'ms');near(w.bpm,+process.argv[i+1],.1,'BPM')}
 console.log('통과');
