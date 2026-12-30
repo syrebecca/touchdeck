@@ -75,9 +75,9 @@ body[data-view=mx] main{background:var(--mixr)}
 /* the row of deck buttons under the waveforms, and the song list: the screen's own parts, never on the unit */
 #desk{grid-area:desk;display:flex;gap:2px;background:#000;border-top:2px solid #000}
 .dk{flex:1 1 0;display:flex;min-width:0;height:44px;background:#1a1a1b;color:#ececec}
-.dk select{flex:none;width:76px;padding:0 0 0 6px;border:0;border-radius:0;letter-spacing:-.2px;background:linear-gradient(45deg,#0000 50%,#b9b9bc 0) 65px 20px/4px 4px no-repeat,linear-gradient(-45deg,#0000 50%,#b9b9bc 0) 69px 20px/4px 4px no-repeat,#2a2a2c;color:inherit;font-size:11px;font-weight:600;font-family:inherit;appearance:none;-webkit-appearance:none}
+.dk select{flex:none;width:68px;padding:0 0 0 6px;border:0;border-radius:0;letter-spacing:-.2px;background:linear-gradient(45deg,#0000 50%,#b9b9bc 0) 57px 20px/4px 4px no-repeat,linear-gradient(-45deg,#0000 50%,#b9b9bc 0) 61px 20px/4px 4px no-repeat,#2a2a2c;color:inherit;font-size:11px;font-weight:600;font-family:inherit;appearance:none;-webkit-appearance:none}
 .dk div{flex:1;display:flex;gap:2px;min-width:0;padding-left:2px;overflow-x:auto;touch-action:pan-x;scrollbar-width:none}
-.dk button{flex:1 0 31px;min-width:0;padding:0 2px;border:0;background:#222224;color:#ececec;font:700 13px/1.2 inherit;font-family:inherit;white-space:nowrap}
+.dk button{flex:1 0 29px;min-width:0;padding:0 2px;border:0;background:#222224;color:#ececec;font:700 13px/1.2 inherit;font-family:inherit;white-space:nowrap}
 .dk small{display:block;font-size:10.5px;font-weight:500;color:#b9b9bc;font-variant-numeric:tabular-nums}
 .dk .on{background:#35e06f;color:#06260f}.dk .on small{color:#06260f}
 .dk .red.on{background:#c62f28;color:#fff}.dk .red.on small{color:#fff}
@@ -426,7 +426,8 @@ function moveEnd(d,turn){
 const snap=(D,t)=>{const w=D.wave,per=beatOf(D);return D.q&&w.bpm?Math.max(0,w.beat+Math.round((t-w.beat)/per)*per):t};
 function hot(d,i,erase,at){
   const D=deck[d];
-  if(erase){D.hot[i]=null;tip(d,'HOT CUE '+'ABCDEFGH'[i]+' 지움')}
+  if(D.wipe){erase=true;D.wipe=false}      /* the screen's 지우기 button: the next cue touched goes, on the screen or on a pad */
+  if(erase){tip(d,D.hot[i]==null?'빈 칸이에요':'HOT CUE '+'ABCDEFGH'[i]+' 지움');D.hot[i]=null}
   else if(D.hot[i]==null){D.hot[i]=snap(D,at??now(D));D.last=i;tip(d,'HOT CUE '+'ABCDEFGH'[i]+' 저장')}
   else{
     let t=D.hot[i];const per=beatOf(D);D.last=i;
@@ -956,7 +957,7 @@ async function load(d,song){
     if(D.play)return say(d,'재생을 멈추면 곡을 바꿀 수 있어요');
     D.send({l,r},[l.buffer,r.buffer]);
     const id=file.name+' '+file.size;
-    Object.assign(D,{wave,song,name:song.title,called:null,taps:[],raw:{bpm:wave.bpm,beat:wave.beat},line:'',pos:0,cue:0,rate:0,at:0,strip:null,key:0,loop:null,old:null,mark:null,adj:null,rec:null,last:0,hot:[],mem:[],tag:'hot '+id});
+    Object.assign(D,{wave,song,name:song.title,called:null,wipe:false,taps:[],raw:{bpm:wave.bpm,beat:wave.beat},line:'',pos:0,cue:0,rate:0,at:0,strip:null,key:0,loop:null,old:null,mark:null,adj:null,rec:null,last:0,hot:[],mem:[],tag:'hot '+id});
     D.hot=(recall('hot '+id)||[]).map(t=>t!=null&&t<wave.sec?t:null);D.mem=(recall('mem '+id)||[]).filter(m=>m.a<wave.sec);
     Object.assign(wave,recall('grid '+id));      /* a grid set by hand comes back too */
     pads(d);beatfx();
@@ -1126,7 +1127,8 @@ function look(by){zoom=ZOOM[Math.max(0,Math.min(3,ZOOM.indexOf(zoom)+by))];for(c
 const flip=(d,k,msg,name)=>{const D=deck[d];D[name]=!D[name];if(k)D.send({[k]:D[name]});tip(d,msg+(D[name]?' 켬':' 끔'));fill(d)};
 /* each button: big text, small text, lit, what it does (given the place when the finger came down), what holding it does, class */
 const PAGES=[
-  ['HOT CUE',d=>row(8,i=>{const t=deck[d].hot[i];return['ABCDEFGH'[i],t==null?'저장':clock(t),t!=null,at=>hot(d,i,false,at),t!=null&&(()=>hot(d,i,true))]})],
+  ['HOT CUE',d=>{const D=deck[d];return[...row(8,i=>{const t=D.hot[i];return['ABCDEFGH'[i],t==null?D.wipe?'':'저장':D.wipe?'지움':clock(t),t!=null,at=>hot(d,i,false,at),t!=null&&(()=>hot(d,i,true)),D.wipe?'red':'']}),
+    ['✕','지우기',D.wipe,()=>{D.wipe=!D.wipe&&D.hot.some(t=>t!=null);tip(d,D.wipe?'지울 핫큐를 누르세요':D.hot.some(t=>t!=null)?'지우기 취소':'지울 핫큐 없음');fill(d)},0,'red']]}],
   ['MEMORY',d=>[['저장','MEMORY',0,at=>memory(d,at),0,'wide'],['◀','이전',0,()=>call(d,-1)],['▶','다음',0,()=>call(d,1)],['삭제','DEL',0,()=>forget(d)],
     ...deck[d].mem.map(m=>[clock(m.a),m.b?'LOOP':'CUE',m==deck[d].called,()=>call(d,m),()=>forget(d,m),'red wide'])]],
   ['DECK',d=>{const D=deck[d];return[['Q','박자 맞춤',D.q,()=>flip(d,'','QUANTIZE','q'),0,'wide'],['MT','키 고정',D.lock,()=>flip(d,'lock','MASTER TEMPO','lock'),0,'wide'],['SLIP','흐름 유지',D.slippy,()=>flip(d,'slippy','SLIP','slippy'),0,'wide'],['−','파형',0,()=>look(-1)],['+','파형',0,()=>look(1)]]}],
@@ -1142,7 +1144,7 @@ for(const d in deck){
   keys.onpointerup=keys.onpointercancel=()=>clearTimeout(timer);
   keys.onclick=e=>{const it=of(e),t=e.detail?at:now(D);if(!it||held)return;if(!D.wave&&D.page!=2)return say(d,'먼저 여기를 눌러 곡을 넣어 주세요');it[3](t)};
 }
-function page(d,n){const D=deck[d];D.page=n;D.sel.value=n;D.keys.textContent='';D.keys.scrollLeft=0;fill(d)}
+function page(d,n){const D=deck[d];D.page=n;D.wipe=false;D.sel.value=n;D.keys.textContent='';D.keys.scrollLeft=0;fill(d)}
 /* Buttons are changed in place, so a press on one is never lost. */
 function fill(d){
   const D=deck[d],box=D.keys;if(!box)return;
