@@ -62,7 +62,6 @@ body[data-view=mx] main{background:var(--mixr)}
 @media(max-width:760px),(max-height:480px){h1{display:none}nav{flex:1}nav button{flex:1;padding:0 2px}header{gap:0;padding:3px 8px}header button{font-size:13px}#skin span{display:none}}
 
 /* the display above the unit: one row per deck, like the waveforms on a DJ screen */
-#cues{display:none;padding:0 8px}#cues[aria-pressed=true]{color:var(--led)}
 #waves{position:relative;grid-area:waves;display:grid;grid:repeat(2,minmax(0,1fr))/minmax(0,1fr);gap:2px;background:#000}
 .wv{display:grid;grid:minmax(0,1fr)/clamp(136px,21vw,240px) minmax(0,1fr);background:#0c0c0d;color:#ececec}
 .wv button{display:flex;flex-wrap:wrap;align-content:center;gap:2px 8px;min-width:0;padding:0 8px;border:0;background:#1a1a1b;color:inherit;font:600 13px/1.25 inherit;font-family:inherit;text-align:left}
@@ -73,7 +72,12 @@ body[data-view=mx] main{background:var(--mixr)}
 .wv canvas{display:block;width:100%;height:100%;touch-action:none}
 .wv :focus-visible{outline:2px solid var(--led);outline-offset:-2px}
 @media(max-width:760px){.wv .gone{display:none}}
-body.low{grid:"top waves" auto "desk desk" auto "main main" 1fr/minmax(400px,52%) minmax(0,1fr)}.low[data-view^=d] #cues{display:block!important}.low header{padding:3px 6px}.low header button{font-size:12px}.low nav button{padding:0 2px!important}.low #skin span{display:none}
+/* phones and tablets on their side: the waveforms and deck buttons take the full width, the menu stands in the spare room beside the unit */
+body.rail{grid:"waves waves" auto "desk desk" auto "main top" 1fr/minmax(0,1fr) 66px}
+.rail header{flex-direction:column;align-items:stretch;gap:0;padding:2px 3px;min-height:0}.rail h1,.rail #skin span{display:none}
+.rail nav{flex:0 1 280px;min-height:0;flex-direction:column}.rail header button{padding:0;font-size:12px}.rail nav button{flex:1;height:auto;min-height:0}
+.rail nav button[aria-pressed=true]{box-shadow:inset 3px 0 0 var(--led)}.rail #skin{flex:none;height:40px;margin:auto 0 0;justify-content:center}
+.low .wv{grid-template-columns:200px minmax(0,1fr)}.low .dk{height:36px}.low .dk button:not(.wide){flex-basis:20px;padding:0;font-size:12px}.low .dk small{font-size:10px;letter-spacing:-.4px}.low .dk .red:last-child{flex-basis:27px}.low .dk select{background-position:57px 16px,61px 16px,0 0}
 .low .wv button{flex-wrap:nowrap;align-items:center;font-size:11px}.low .wv strong{flex:1 1 0;white-space:nowrap!important}.low .wv span{font-size:11px;flex:none}.low .wv .gone{display:none}
 /* the whole unit on an upright screen: the page lies on its side, its top along the right edge */
 body.turned{position:absolute;left:100%;top:0;transform:rotate(90deg);transform-origin:0 0;padding:env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left) env(safe-area-inset-top)}
@@ -82,7 +86,7 @@ body.turned{position:absolute;left:100%;top:0;transform:rotate(90deg);transform-
 #desk{grid-area:desk;display:flex;gap:2px;background:#000;border-top:2px solid #000}
 .dk{flex:1 1 0;display:flex;min-width:0;height:44px;background:#1a1a1b;color:#ececec}
 .dk select{flex:none;width:68px;padding:0 0 0 6px;border:0;border-radius:0;letter-spacing:-.2px;background:linear-gradient(45deg,#0000 50%,#b9b9bc 0) 57px 20px/4px 4px no-repeat,linear-gradient(-45deg,#0000 50%,#b9b9bc 0) 61px 20px/4px 4px no-repeat,#2a2a2c;color:inherit;font-size:11px;font-weight:600;font-family:inherit;appearance:none;-webkit-appearance:none}
-.dk div{flex:1;display:flex;gap:2px;min-width:0;padding-left:2px;overflow-x:auto;touch-action:pan-x;scrollbar-width:none}
+.dk div{flex:1;display:flex;gap:2px;min-width:0;padding-left:2px;overflow-x:auto;touch-action:pan-x pan-y;scrollbar-width:none}
 .dk button{flex:1 0 29px;min-width:0;padding:0 2px;border:0;background:#222224;color:#ececec;font:700 13px/1.2 inherit;font-family:inherit;white-space:nowrap}
 .dk small{display:block;font-size:10.5px;font-weight:500;color:#b9b9bc;font-variant-numeric:tabular-nums}
 .dk .on{background:#35e06f;color:#06260f}.dk .on small{color:#06260f}
@@ -97,7 +101,7 @@ body.turned{position:absolute;left:100%;top:0;transform:rotate(90deg);transform-
 #lib input{flex:1;min-width:0;font-size:16px;font-weight:500;user-select:text;-webkit-user-select:text}
 #lib [aria-pressed=true]{background:var(--led);color:#1d0f02}#lib #tape[aria-pressed=true]{background:#c62f28;color:#fff}
 #note{margin:0;min-height:17px;font-size:13px;color:#b9b9bc}
-#list{flex:1;margin:0 -12px;padding:0 0 12px;overflow-y:auto;touch-action:pan-y;list-style:none;overscroll-behavior:contain}
+#list{flex:1;margin:0 -12px;padding:0 0 12px;overflow-y:auto;touch-action:pan-x pan-y;list-style:none;overscroll-behavior:contain}
 #list li{display:flex;align-items:center;gap:8px;min-height:52px;padding:4px 12px;border-top:1px solid #29292b}
 #list li.at{background:#22324d}
 #list b small{display:block;overflow:hidden;text-overflow:ellipsis;font-size:12px;font-weight:500;color:#b9b9bc}
@@ -227,7 +231,6 @@ body:not([data-view=full]) #unit{display:none}
 <header>
   <h1>터치덱</h1>
   <nav id="nav" aria-label="보기"><button data-v="full">전체</button><button data-v="d1">왼쪽 덱</button><button data-v="mx">믹서</button><button data-v="d2">오른쪽 덱</button><button data-v="lib">곡 목록</button></nav>
-  <button id="cues" aria-pressed="false" aria-label="큐 버튼 보기">큐</button>
   <button id="fs" hidden>전체 화면</button>
   <button id="skin" role="switch" aria-label="화이트 버전"><span>블랙</span><i></i></button>
 </header>
@@ -1335,27 +1338,26 @@ function frame(now){
 }
 
 /* ---- fit the unit, or one panel of it, to the screen ---- */
-let view='full',picked=false,cues=false;
+let view='full',back='full';      /* back: where the song list returns to, and which way up it is shown */
+const finger=matchMedia('(pointer:coarse)');
 /* where a finger or a part is, in the page's own directions, also while the page lies on its side */
 let sideways=false;
 const place=e=>sideways?{x:e.clientY,y:root.clientWidth-e.clientX}:{x:e.clientX,y:e.clientY};
 const boxOf=el=>{const r=el.getBoundingClientRect();return sideways?{x:r.y,y:root.clientWidth-r.right,width:r.height,height:r.width}:r};
 function lay(){
   const B=$('#waves'),upright=innerHeight>innerWidth,body=document.body;B.style.height='50px';      /* a known height while measuring */
-  if(!picked)view=!upright&&innerWidth>760&&innerHeight>480?'full':'d1';
-  sideways=view=='full'&&upright;      /* the whole unit is wide: on an upright screen it is shown turned */
-  const [across,down]=sideways?[innerHeight,innerWidth]:[innerWidth,innerHeight],wide=across>760,low=down<=480;
-  body.classList.toggle('turned',sideways);body.classList.toggle('low',low);body.style.width=sideways?root.clientHeight+'px':'';body.style.height=sideways?root.clientWidth+'px':'';
-  /* the deck buttons: both decks side by side, on a phone the deck in view, on a low screen only when asked for */
-  const strip=()=>{const one=!wide||low,no=one&&!/^d/.test(view)||low&&!cues;$('#desk').hidden=no;[...$('#desk').children].forEach((e,i)=>e.hidden=one&&view!='d'+(i+1))};strip();
-  const M=$('#main'),W=M.clientWidth,all=M.clientHeight+(low?0:50),put=(e,x,y,s)=>e.style.transform=`translate(${x}px,${y}px) scale(${s})`;
-  if(!picked&&Math.min(W/1100,(all-(low?0:88))/608)<.75)view='d1';
-  if(!picked&&view=='d1'&&wide&&!low)strip();
+  sideways=finger.matches&&upright&&(view=='lib'?back:view)=='full';      /* the whole unit is wide: on an upright phone or tablet it is shown turned */
+  const [across,down]=sideways?[innerHeight,innerWidth]:[innerWidth,innerHeight],wide=across>760,low=down<=480,rail=low||finger.matches&&across>down,full=view=='full';
+  for(const [name,on] of [['turned',sideways],['low',low],['rail',rail]])body.classList.toggle(name,on);
+  body.style.width=sideways?root.clientHeight+'px':'';body.style.height=sideways?root.clientWidth+'px':'';
+  /* the deck buttons: both decks side by side, on a phone only the deck in view when it is shown alone */
+  const one=!full&&(!wide||low);$('#desk').hidden=one&&!/^d/.test(view);[...$('#desk').children].forEach((e,i)=>e.hidden=one&&view!='d'+(i+1));
+  const M=$('#main'),W=M.clientWidth,all=M.clientHeight+50,put=(e,x,y,s)=>e.style.transform=`translate(${x}px,${y}px) scale(${s})`;
   /* the waveforms take the height the unit cannot use */
-  const need=view=='lib'?all:view=='full'?W*608/1100:W/all<1.15?W*608/PANEL[view].w:all,tall=low?50:Math.round(Math.max(view=='full'&&down>=700?120:88,Math.min(190,all-need)));
-  B.style.height=tall+'px';const H=low?all:all-tall;
+  const need=view=='lib'?all:full?W*608/1100:W/all<1.15?W*608/PANEL[view].w:all,tall=low?down<350?38:46:Math.round(Math.max(full&&down>=700?120:88,Math.min(190,all-need)));
+  B.style.height=tall+'px';const H=all-tall;
   document.body.dataset.view=view;
-  const full=view=='full',s=Math.min((W-12)/1100,(H-12)/608),ox=(W-1100*s)/2,oy=(H-608*s)/2;
+  const gap=rail?6:12,s=Math.min((W-gap)/1100,(H-gap)/608),ox=Math.min(W-1100*s-gap/2,(W+(rail?66:0)-1100*s)/2),oy=(H-608*s)/2;      /* in the middle of the screen, or as near to it as the menu allows */
   put($('#unit'),ox,oy,s);$('#lib').hidden=view!='lib';
   for(const p in PANEL){
     const P=PANEL[p],el=$('#'+p);el.hidden=!full&&p!=view;
@@ -1371,10 +1373,8 @@ function lay(){
   wake();
   document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==view));
 }
-let back='full';
-function show(v){if(v=='lib'&&view!='lib')back=view;view=v;picked=true;lay()}
+function show(v){if(v=='lib'&&view!='lib')back=view;view=v;lay()}
 $('#nav').onclick=e=>{const v=e.target.dataset.v;if(v)show(v)};
-$('#cues').onclick=()=>{cues=!cues;$('#cues').setAttribute('aria-pressed',cues);lay()};
 addEventListener('resize',lay);
 
 function skin(white){
